@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mon Tracker">
+<meta name="theme-color" content="#ffffff">
+<title>Mon Tracker</title>
+<style>
+:root {
+  --green: #1D9E75; --green-light: #E1F5EE; --green-mid: #9FE1CB; --green-dark: #0F6E56;
+  --blue: #378ADD; --blue-light: #E6F1FB; --blue-dark: #185FA5;
+  --pink: #D4537E; --pink-light: #FBEAF0; --pink-dark: #993556;
+  --purple: #7F77DD; --purple-light: #EEEDFE; --purple-dark: #534AB7;
+  --amber: #BA7517; --amber-light: #FAEEDA;
+  --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede8;
+  --text: #1a1a1a; --text2: #666; --text3: #999;
+  --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+  --radius: 10px; --radius-lg: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a1a; --bg2: #252525; --bg3: #2e2e2e;
+    --text: #f0f0f0; --text2: #aaa; --text3: #666;
+    --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+    --green-light: #0a3d2e; --blue-light: #0d2e4a; --pink-light: #3d1a28; --purple-light: #201d4a;
+    --amber-light: #3d2a08;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+.app { max-width: 480px; margin: 0 auto; background: var(--bg3); min-height: 100vh; }
+.top-bar { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 14px 16px 10px; position: sticky; top: 0; z-index: 100; }
+.top-title { font-size: 17px; font-weight: 600; color: var(--text); text-align: center; }
+.tab-bar { display: flex; background: var(--bg); border-bottom: 0.5px solid var(--border); }
+.tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 500; color: var(--text3); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.active { color: var(--green); border-bottom-color: var(--green); }
+.tab i { display: block; font-size: 18px; margin-bottom: 2px; }
+.page { display: none; padding: 12px 12px 80px; }
+.page.active { display: block; }
+.date-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.date-nav button { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 12px; cursor: pointer; color: var(--text); font-size: 16px; }
+.date-label { flex: 1; text-align: center; font-size: 14px; font-weight: 600; color: var(--text); }
+.week-strip { display: flex; gap: 4px; margin-bottom: 12px; }
+.day-dot { flex: 1; text-align: center; cursor: pointer; }
+.day-dot .dn { font-size: 10px; color: var(--text3); margin-bottom: 3px; }
+.day-dot .dc { width: 30px; height: 30px; border-radius: 50%; border: 0.5px solid var(--border); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text2); background: var(--bg); }
+.day-dot .dc.today { border-color: var(--green); color: var(--green); font-weight: 600; }
+.day-dot .dc.cur { background: var(--green); color: #fff; border-color: var(--green); font-weight: 600; }
+.day-dot .dc.has { background: var(--green-light); }
+.streak-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-bottom: 12px; }
+.streak-card { background: var(--bg); border-radius: var(--radius); padding: 8px 4px; text-align: center; border: 0.5px solid var(--border); }
+.streak-card .sv { font-size: 16px; font-weight: 700; }
+.streak-card .sl { font-size: 9px; color: var(--text3); margin-top: 2px; }
+.scores-row { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-bottom: 12px; }
+.sc { background: var(--bg); border-radius: var(--radius); padding: 8px 4px; text-align: center; border: 0.5px solid var(--border); }
+.sc .si { font-size: 16px; margin-bottom: 2px; }
+.sc .sl { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.sc .sv { font-size: 15px; font-weight: 700; }
+.section { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); margin-bottom: 10px; overflow: hidden; }
+.sec-hdr { display: flex; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; user-select: none; }
+.sec-icon { font-size: 18px; }
+.sec-title { font-size: 14px; font-weight: 600; flex: 1; color: var(--text); }
+.sec-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+.sec-chev { font-size: 13px; color: var(--text3); }
+.sec-body { border-top: 0.5px solid var(--border); }
+.habit-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 0.5px solid var(--border); }
+.habit-row:last-child { border-bottom: none; }
+.hcheck { width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--bg); }
+.hcheck.done { background: var(--green); border-color: var(--green); }
+.hcheck.done::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 700; }
+.hcheck.na { background: var(--bg2); border-color: var(--border); cursor: default; }
+.hcheck.na::after { content: '–'; color: var(--text3); font-size: 13px; }
+.hlabel { font-size: 13px; color: var(--text); flex: 1; line-height: 1.3; }
+.hlabel.done { color: var(--text3); text-decoration: line-through; }
+.hlabel.na { color: var(--text3); }
+.fbadge { font-size: 9px; padding: 2px 6px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+.fj { background: var(--green-light); color: var(--green-dark); }
+.fs { background: var(--blue-light); color: var(--blue-dark); }
+.fl { background: var(--amber-light); color: var(--amber); }
+.water-section { padding: 10px 14px; border-top: 0.5px solid var(--border); }
+.water-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.water-top span { font-size: 13px; color: var(--text); font-weight: 500; }
+.water-ml { font-size: 12px; color: var(--text2); }
+.glasses { display: flex; gap: 6px; flex-wrap: wrap; }
+.glass { width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid var(--border2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--bg2); }
+.glass.full { background: var(--blue-light); border-color: var(--blue); }
+.hm-legend { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 11px; color: var(--text3); }
+.hm-legend span { display: flex; align-items: center; gap: 3px; }
+.hm-legend .dot { width: 10px; height: 10px; border-radius: 2px; }
+.heatmap { display: grid; grid-template-columns: repeat(10,1fr); gap: 4px; margin-bottom: 20px; }
+.hm-cell { aspect-ratio: 1; border-radius: 4px; }
+.section-stat { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 14px; margin-bottom: 10px; }
+.stat-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.bar-label { font-size: 12px; color: var(--text); width: 95px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { flex: 1; height: 7px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; }
+.bar-pct { font-size: 11px; color: var(--text2); width: 30px; text-align: right; flex-shrink: 0; }
+.weight-card { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 14px; margin-bottom: 10px; }
+.weight-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--bg2); margin-bottom: 12px; }
+.weight-banner.wed { background: var(--green-light); border: 0.5px solid var(--green-mid); }
+.wb-icon { font-size: 26px; }
+.wb-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.wb-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.weight-input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.weight-input-row input { flex: 1; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 12px; font-size: 18px; font-weight: 600; text-align: center; background: var(--bg2); color: var(--text); outline: none; }
+.weight-input-row input:focus { border-color: var(--green); }
+.weight-input-row button { border: 0.5px solid var(--green); border-radius: var(--radius); background: var(--green); color: #fff; padding: 12px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.wstats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+.wstat { background: var(--bg2); border-radius: var(--radius); padding: 10px 6px; text-align: center; }
+.wstat .wv { font-size: 16px; font-weight: 700; color: var(--text); }
+.wstat .wl { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.wv.pos { color: #E24B4A; }
+.wv.neg { color: var(--green); }
+.chart-wrap { position: relative; width: 100%; height: 150px; margin-bottom: 14px; }
+.wh-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+.wh-row:last-child { border-bottom: none; }
+.wh-date { font-size: 12px; color: var(--text2); width: 85px; flex-shrink: 0; }
+.wh-val { font-size: 14px; font-weight: 600; flex: 1; }
+.wh-diff { font-size: 12px; font-weight: 600; }
+.wh-diff.pos { color: #E24B4A; }
+.wh-diff.neg { color: var(--green); }
+.wh-diff.neu { color: var(--text3); }
+.goal-card { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 14px; margin-bottom: 10px; }
+.goal-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px; }
+.goal-vals { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+.goal-val-card { background: var(--bg2); border-radius: var(--radius); padding: 10px 6px; text-align: center; }
+.goal-val-card .gv { font-size: 15px; font-weight: 700; color: var(--text); }
+.goal-val-card .gl { font-size: 10px; color: var(--text3); margin-top: 3px; }
+.goal-bar-track { width: 100%; height: 10px; background: var(--bg2); border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+.goal-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #1D9E75, #9FE1CB); transition: width .5s; }
+.goal-pct-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-bottom: 14px; }
+.milestone-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+.milestone-row:last-child { border-bottom: none; }
+.milestone-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.milestone-label { font-size: 13px; color: var(--text); flex: 1; }
+.milestone-sub { font-size: 11px; color: var(--text3); }
+.milestone-right { text-align: right; }
+.milestone-val { font-size: 13px; font-weight: 700; }
+.milestone-done { font-size: 16px; }
+.rappels { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 14px; margin-bottom: 10px; }
+.rappel-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; }
+.rappel-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+.rappel-row:last-child { border-bottom: none; }
+.rappel-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.rappel-info { flex: 1; }
+.rappel-label { font-size: 13px; color: var(--text); font-weight: 500; }
+.rappel-days { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.rappel-time { font-size: 13px; font-weight: 600; color: var(--text2); }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <div class="top-title">Mon tracker</div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('today')"><i class="ti ti-calendar-check"></i>Aujourd'hui</button>
+    <button class="tab" onclick="switchTab('weight')"><i class="ti ti-scale"></i>Poids</button>
+    <button class="tab" onclick="switchTab('progress')"><i class="ti ti-chart-bar"></i>Stats</button>
+    <button class="tab" onclick="switchTab('rappels')"><i class="ti ti-bell"></i>Rappels</button>
+  </div>
+
+  <div id="today-page" class="page active">
+    <div class="date-nav">
+      <button onclick="chDay(-1)">‹</button>
+      <span class="date-label" id="dateLabel"></span>
+      <button onclick="chDay(1)">›</button>
+    </div>
+    <div class="week-strip" id="weekStrip"></div>
+    <div class="streak-row" id="streakRow"></div>
+    <div class="scores-row" id="scoresRow"></div>
+    <div id="sections"></div>
+  </div>
+
+  <div id="weight-page" class="page">
+    <div id="weightBanner"></div>
+    <div class="goal-card">
+      <div class="goal-title">🎯 Mes objectifs</div>
+      <div class="goal-vals" id="goalVals"></div>
+      <div class="goal-bar-track"><div class="goal-bar-fill" id="goalBar1" style="width:0%"></div></div>
+      <div class="goal-pct-row"><span id="goalPct1">0%</span><span>Objectif 3 mois : 128,5 kg</span></div>
+      <div class="goal-bar-track"><div class="goal-bar-fill" id="goalBar2" style="width:0%;background:linear-gradient(90deg,#7F77DD,#C4C0F5)"></div></div>
+      <div class="goal-pct-row"><span id="goalPct2">0%</span><span>Objectif final : 100 kg</span></div>
+      <div id="milestones"></div>
+    </div>
+    <div class="weight-card">
+      <div class="weight-input-row">
+        <input type="number" id="weightInput" placeholder="00.0" step="0.1" min="30" max="250" inputmode="decimal">
+        <button onclick="saveWeight()">✓ OK</button>
+      </div>
+      <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+      <div class="wstats" id="wstats"></div>
+      <div id="whistory"></div>
+    </div>
+  </div>
+
+  <div id="progress-page" class="page">
+    <div class="section-stat">
+      <div class="stat-title">Complétion 30 jours</div>
+      <div class="hm-legend">
+        <span><div class="dot" style="background:#1D9E75"></div>80%+</span>
+        <span><div class="dot" style="background:#9FE1CB"></div>50%+</span>
+        <span><div class="dot" style="background:#E1F5EE"></div>20%+</span>
+        <span><div class="dot" style="background:var(--bg2)"></div>Vide</span>
+      </div>
+      <div class="heatmap" id="heatmap"></div>
+    </div>
+    <div class="section-stat">
+      <div class="stat-title">Par catégorie — moyenne 30j</div>
+      <div id="catBars"></div>
+    </div>
+    <div class="section-stat">
+      <div class="stat-title">Habitudes les plus tenues</div>
+      <div id="habitBars"></div>
+    </div>
+  </div>
+
+  <div id="rappels-page" class="page">
+    <div class="rappels">
+      <div class="rappel-title">Alarmes à configurer sur ton téléphone</div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#1D9E75"></div>
+        <div class="rappel-info"><div class="rappel-label">Séance sport</div><div class="rappel-days">Mardi · Jeudi · Samedi</div></div>
+        <div class="rappel-time">08h00</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#1D9E75"></div>
+        <div class="rappel-info"><div class="rappel-label">Étirements</div><div class="rappel-days">Lundi · Mercredi · Vendredi</div></div>
+        <div class="rappel-time">08h00</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#378ADD"></div>
+        <div class="rappel-info"><div class="rappel-label">Plan nutritionnel</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">12h00</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#D4537E"></div>
+        <div class="rappel-info"><div class="rappel-label">Pas d'écrans</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">21h45</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#D4537E"></div>
+        <div class="rappel-info"><div class="rappel-label">Lecture 2 chapitres</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">21h00</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#7F77DD"></div>
+        <div class="rappel-info"><div class="rappel-label">Routine soir skincare</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">21h30</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#7F77DD"></div>
+        <div class="rappel-info"><div class="rappel-label">Routine matin skincare</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">07h30</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#BA7517"></div>
+        <div class="rappel-info"><div class="rappel-label">Pesée du mercredi</div><div class="rappel-days">Mercredi uniquement</div></div>
+        <div class="rappel-time">07h00</div>
+      </div>
+      <div class="rappel-row">
+        <div class="rappel-dot" style="background:#D4537E"></div>
+        <div class="rappel-info"><div class="rappel-label">Tracker du soir</div><div class="rappel-days">Tous les jours</div></div>
+        <div class="rappel-time">22h00</div>
+      </div>
+    </div>
+    <div class="rappels" style="background:var(--green-light);border-color:var(--green-mid)">
+      <div class="rappel-title" style="color:var(--green-dark)">Comment ajouter à l'écran d'accueil</div>
+      <p style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:8px"><strong>iPhone (Safari) :</strong> Ouvre ce fichier dans Safari → appuie sur le bouton Partager (carré avec flèche) → "Sur l'écran d'accueil"</p>
+      <p style="font-size:13px;color:var(--text);line-height:1.6"><strong>Android (Chrome) :</strong> Ouvre ce fichier dans Chrome → menu ⋮ → "Ajouter à l'écran d'accueil"</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DAYS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const DAYS_FULL=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+const SECS=[
+  {id:'sport',title:'Sport',icon:'ti-run',color:'#1D9E75',bg:'var(--green-light)',tc:'var(--green-dark)',habits:[
+    {label:'Séance appli sport',freq:'s',days:[2,4,6],freqLabel:'Mar·Jeu·Sam'},
+    {label:'7 000 pas',freq:'j',freqLabel:'Quotidien'},
+    {label:'Étirements / souplesse',freq:'s',days:[1,3,5],freqLabel:'Lun·Mer·Ven'},
+  ]},
+  {id:'alim',title:'Alimentation',icon:'ti-salad',color:'#378ADD',bg:'var(--blue-light)',tc:'var(--blue-dark)',habits:[
+    {label:'Plan nutritionnel suivi',freq:'j',freqLabel:'Quotidien'},
+    {label:'Pas de sucre ajouté',freq:'j',freqLabel:'Quotidien'},
+    {label:'Pas d\'aliments ultra-transformés',freq:'j',freqLabel:'Quotidien'},
+    {label:'Hydratation 2L',freq:'j',freqLabel:'Quotidien',isWater:true},
+  ]},
+  {id:'bien',title:'Bien-être',icon:'ti-heart',color:'#D4537E',bg:'var(--pink-light)',tc:'var(--pink-dark)',habits:[
+    {label:'Pas d\'écrans 22h–8h30',freq:'j',freqLabel:'Quotidien'},
+    {label:'8h de sommeil',freq:'j',freqLabel:'Quotidien'},
+    {label:'Lecture 2 chapitres',freq:'j',freqLabel:'Quotidien'},
+    {label:'Temps pour soi (activité manuelle)',freq:'l',days:[0,6],freqLabel:'Week-end'},
+  ]},
+  {id:'skin',title:'Skincare',icon:'ti-sparkles',color:'#7F77DD',bg:'var(--purple-light)',tc:'var(--purple-dark)',habits:[
+    {label:'Routine matin',freq:'j',freqLabel:'Quotidien'},
+    {label:'Routine soir',freq:'j',freqLabel:'Quotidien'},
+  ]}
+];
+
+let today=new Date();today.setHours(0,0,0,0);
+let cur=new Date(today);
+let collapsed={};
+let curTab='today';
+let wChart=null;
+
+function dk(d){return d.toISOString().slice(0,10)}
+function loadData(d){try{return JSON.parse(localStorage.getItem('tracker_'+dk(d)))||{checks:{},water:0}}catch(e){return{checks:{},water:0}}}
+function saveData(d,obj){localStorage.setItem('tracker_'+dk(d),JSON.stringify(obj))}
+function loadWeights(){try{return JSON.parse(localStorage.getItem('tracker_weights'))||[]}catch(e){return[]}}
+function saveWeights(w){localStorage.setItem('tracker_weights',JSON.stringify(w))}
+
+function applicable(h,d){if(h.freq==='j')return true;return h.days&&h.days.includes(d.getDay())}
+
+function toggle(secId,idx){
+  let obj=loadData(cur);obj.checks=obj.checks||{};
+  obj.checks[secId+'_'+idx]=!obj.checks[secId+'_'+idx];
+  saveData(cur,obj);render();
+}
+function setWater(n){let obj=loadData(cur);obj.water=(obj.water===n)?n-1:n;saveData(cur,obj);render()}
+function saveWeight(){
+  let inp=document.getElementById('weightInput');
+  let val=parseFloat(inp.value);
+  if(isNaN(val)||val<30||val>250)return;
+  let weights=loadWeights();
+  let dateStr=dk(today);
+  let ex=weights.findIndex(w=>w.date===dateStr);
+  if(ex>=0)weights[ex].kg=val;else weights.push({date:dateStr,kg:val});
+  weights.sort((a,b)=>a.date.localeCompare(b.date));
+  saveWeights(weights);inp.value='';renderWeight();
+}
+
+function secScore(secId,d){
+  let d2=d||cur;let sec=SECS.find(s=>s.id===secId);let obj=loadData(d2);
+  let app=sec.habits.filter(h=>applicable(h,d2));
+  if(!app.length)return{done:0,total:0};
+  let done=app.filter(h=>{
+    if(h.isWater)return(obj.water||0)>=8;
+    return obj.checks&&obj.checks[secId+'_'+sec.habits.indexOf(h)];
+  }).length;
+  return{done,total:app.length};
+}
+function dayScore(d){
+  let tot=0,done=0;
+  SECS.forEach(s=>{let sc=secScore(s.id,d);done+=sc.done;tot+=sc.total});
+  return tot?Math.round(done/tot*100):null;
+}
+function calcStreak(secId){
+  let streak=0,d=new Date(today);
+  for(let i=0;i<365;i++){
+    if(secId){let sc=secScore(secId,d);if(sc.total===0){d=new Date(d);d.setDate(d.getDate()-1);continue;}if(sc.done<sc.total)break;}
+    else{let ds=dayScore(d);if(ds===null){d=new Date(d);d.setDate(d.getDate()-1);continue;}if(ds<100)break;}
+    streak++;d=new Date(d);d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function chDay(n){cur=new Date(cur);cur.setDate(cur.getDate()+n);render()}
+function switchTab(t){
+  curTab=t;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(t+'-page').classList.add('active');
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['today','weight','progress','rappels'][i]===t));
+  if(t==='progress')renderProgress();
+  if(t==='weight')renderWeight();
+}
+function fmtDate(d){let isT=dk(d)===dk(today);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+(isT?' — aujourd\'hui':'')}
+function fmtShort(dateStr){let d=new Date(dateStr+'T00:00:00');return d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'.'}
+
+function render(){
+  document.getElementById('dateLabel').textContent=fmtDate(cur);
+  let strip=document.getElementById('weekStrip');strip.innerHTML='';
+  for(let i=-3;i<=3;i++){
+    let d=new Date(today);d.setDate(today.getDate()+i);
+    let isT=dk(d)===dk(today),isC=dk(d)===dk(cur);
+    let hasD=localStorage.getItem('tracker_'+dk(d))!==null;
+    let cls='dc'+(isC?' cur':isT?' today':hasD?' has':'');
+    strip.innerHTML+=`<div class="day-dot" onclick="jumpTo(${i})"><div class="dn">${DAYS[d.getDay()]}</div><div class="${cls}">${d.getDate()}</div></div>`;
+  }
+  let gs=calcStreak(null);
+  let sHTML=`<div class="streak-card"><div class="sv" style="color:#BA7517">${gs}🔥</div><div class="sl">Série</div></div>`;
+  SECS.forEach(s=>{let st=calcStreak(s.id);sHTML+=`<div class="streak-card"><div class="sv" style="color:${s.color}">${st}🔥</div><div class="sl">${s.title}</div></div>`;});
+  document.getElementById('streakRow').innerHTML=sHTML;
+  let ts=dayScore(cur)||0;
+  let scHTML=`<div class="sc"><div class="si">🏆</div><div class="sl">Global</div><div class="sv" style="color:#BA7517">${ts}%</div></div>`;
+  SECS.forEach(s=>{let sc=secScore(s.id);scHTML+=`<div class="sc"><div class="si"><i class="ti ${s.icon}" style="color:${s.color}"></i></div><div class="sl">${s.title}</div><div class="sv" style="color:${s.color}">${sc.done}/${sc.total}</div></div>`;});
+  document.getElementById('scoresRow').innerHTML=scHTML;
+  let obj=loadData(cur);let secHTML='';
+  SECS.forEach(sec=>{
+    let sc=secScore(sec.id);
+    let appCount=sec.habits.filter(h=>applicable(h,cur)).length;
+    let pct=appCount?Math.round(sc.done/appCount*100):0;
+    let isOpen=!collapsed[sec.id];
+    let habitsHTML='';
+    sec.habits.forEach((h,i)=>{
+      if(h.isWater){
+        let w=obj.water||0;let glasses='';
+        for(let g=1;g<=8;g++)glasses+=`<div class="glass${g<=w?' full':''}" onclick="setWater(${g})">💧</div>`;
+        habitsHTML+=`<div style="padding:10px 14px;border-top:0.5px solid var(--border)"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:13px;font-weight:500">Hydratation</span><span style="font-size:12px;color:var(--text2)">${w*250}ml / 2000ml</span></div><div style="display:flex;gap:6px;flex-wrap:wrap">${glasses}</div></div>`;
+        return;
+      }
+      let app=applicable(h,cur);
+      let done=app&&obj.checks&&obj.checks[sec.id+'_'+i];
+      let fcls=h.freq==='j'?'fj':h.freq==='s'?'fs':'fl';
+      habitsHTML+=`<div class="habit-row">
+        <div class="hcheck${done?' done':!app?' na':''}" onclick="${app?`toggle('${sec.id}',${i})`:''}" style="${app?'':'pointer-events:none'}"></div>
+        <span class="hlabel${done?' done':!app?' na':''}">${h.label}</span>
+        <span class="fbadge ${fcls}">${h.freqLabel}</span>
+      </div>`;
+    });
+    secHTML+=`<div class="section">
+      <div class="sec-hdr" onclick="toggleSec('${sec.id}')">
+        <i class="ti ${sec.icon} sec-icon" style="color:${sec.color}"></i>
+        <span class="sec-title">${sec.title}</span>
+        <span class="sec-badge" style="background:${sec.bg};color:${sec.tc}">${sc.done}/${appCount} · ${pct}%</span>
+        <span class="sec-chev">${isOpen?'▲':'▼'}</span>
+      </div>
+      ${isOpen?`<div class="sec-body">${habitsHTML}</div>`:''}
+    </div>`;
+  });
+  document.getElementById('sections').innerHTML=secHTML;
+}
+
+function renderWeight(){
+  let weights=loadWeights();
+  // Goals
+  const START=138.5, GOAL1=128.5, GOAL2=100;
+  let curW=weights.length?weights[weights.length-1].kg:START;
+  let pct1=Math.min(100,Math.max(0,Math.round((START-curW)/(START-GOAL1)*100)));
+  let pct2=Math.min(100,Math.max(0,Math.round((START-curW)/(START-GOAL2)*100)));
+  document.getElementById('goalBar1').style.width=pct1+'%';
+  document.getElementById('goalBar2').style.width=pct2+'%';
+  document.getElementById('goalPct1').textContent=pct1+'%';
+  document.getElementById('goalPct2').textContent=pct2+'%';
+  let lost=parseFloat((START-curW).toFixed(1));
+  let toG1=parseFloat((curW-GOAL1).toFixed(1));
+  let toG2=parseFloat((curW-GOAL2).toFixed(1));
+  document.getElementById('goalVals').innerHTML=`
+    <div class="goal-val-card"><div class="gv" style="color:var(--green)">${lost>0?'-'+lost:'0'} kg</div><div class="gl">Perdus</div></div>
+    <div class="goal-val-card"><div class="gv" style="color:var(--amber)">${toG1>0?toG1+' kg':'✓'}</div><div class="gl">Avant 128,5</div></div>
+    <div class="goal-val-card"><div class="gv" style="color:#7F77DD">${toG2>0?toG2+' kg':'✓'}</div><div class="gl">Avant 100</div></div>`;
+  const MILESTONES=[
+    {label:'Départ',sub:'Point de départ',val:138.5,color:'#999'},
+    {label:'Objectif 3 mois',sub:'Septembre 2026',val:128.5,color:'#1D9E75'},
+    {label:'Palier -20 kg',sub:'118,5 kg',val:118.5,color:'#378ADD'},
+    {label:'Palier -30 kg',sub:'108,5 kg',val:108.5,color:'#7F77DD'},
+    {label:'Objectif final',sub:'100 kg 🎉',val:100,color:'#D4537E'},
+  ];
+  document.getElementById('milestones').innerHTML=MILESTONES.map(m=>{
+    let reached=curW<=m.val;
+    return `<div class="milestone-row">
+      <div class="milestone-dot" style="background:${m.color}"></div>
+      <div style="flex:1"><div class="milestone-label" style="${reached?'text-decoration:line-through;color:var(--text3)':''}">${m.label}</div><div class="milestone-sub">${m.sub}</div></div>
+      <div class="milestone-right"><div class="milestone-val" style="color:${m.color}">${m.val} kg</div><div>${reached?'✅':''}</div></div>
+    </div>`;
+  }).join('');
+  // Banner
+  let isWed=today.getDay()===3;
+  let banner=document.getElementById('weightBanner');
+  if(isWed){
+    banner.innerHTML=`<div class="weight-banner wed"><span class="wb-icon">⚖️</span><div><div class="wb-title">C'est le jour de la pesée !</div><div class="wb-sub">Pèse-toi à jeun ce matin.</div></div></div>`;
+  } else {
+    let diff=(3-today.getDay()+7)%7||7;
+    let nw=new Date(today);nw.setDate(today.getDate()+diff);
+    banner.innerHTML=`<div class="weight-banner"><span class="wb-icon">📅</span><div><div class="wb-title">Prochaine pesée mercredi</div><div class="wb-sub">${nw.getDate()} ${MONTHS[nw.getMonth()]} — dans ${diff} jour${diff>1?'s':''}</div></div></div>`;
+  }
+  let statsEl=document.getElementById('wstats');
+  if(!weights.length){statsEl.innerHTML=`<div class="wstat" style="grid-column:1/-1"><div class="wv" style="font-size:13px">Aucune donnée</div><div class="wl">Entre ton premier poids</div></div>`;
+  } else {
+    let last=weights[weights.length-1],first=weights[0];
+    let td=parseFloat((last.kg-first.kg).toFixed(1));
+    let pd=weights.length>1?parseFloat((last.kg-weights[weights.length-2].kg).toFixed(1)):null;
+    statsEl.innerHTML=`
+      <div class="wstat"><div class="wv">${last.kg.toFixed(1)}<span style="font-size:11px;font-weight:400"> kg</span></div><div class="wl">Dernier</div></div>
+      <div class="wstat"><div class="wv ${td<0?'neg':td>0?'pos':''}">${td>0?'+':''}${td}<span style="font-size:11px;font-weight:400"> kg</span></div><div class="wl">Total</div></div>
+      <div class="wstat"><div class="wv ${pd!==null?(pd<0?'neg':pd>0?'pos':'neu'):'neu'}">${pd!==null?(pd>0?'+':'')+pd+' kg':'—'}</div><div class="wl">Sem. préc.</div></div>`;
+  }
+  if(wChart){wChart.destroy();wChart=null;}
+  if(weights.length>=2){
+    let labels=weights.map(w=>fmtShort(w.date));
+    let vals=weights.map(w=>w.kg);
+    let minV=Math.min(...vals)-1,maxV=Math.max(...vals)+1;
+    wChart=new Chart(document.getElementById('weightChart'),{
+      type:'line',
+      data:{labels,datasets:[{data:vals,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.1)',pointBackgroundColor:'#1D9E75',pointRadius:5,tension:0.3,fill:true,borderWidth:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:minV,max:maxV,ticks:{font:{size:10},callback:v=>v+'kg'}},x:{ticks:{font:{size:10}}}}}
+    });
+  }
+  let hist=document.getElementById('whistory');
+  if(!weights.length){hist.innerHTML='<p style="font-size:12px;color:var(--text3);text-align:center;padding:8px">Aucune pesée enregistrée</p>';return;}
+  hist.innerHTML=[...weights].reverse().map((w,i,arr)=>{
+    let prev=arr[i+1];let diff=prev?parseFloat((w.kg-prev.kg).toFixed(1)):null;
+    let dcls=diff===null?'neu':diff<0?'neg':diff>0?'pos':'neu';
+    let dstr=diff===null?'—':(diff>0?'+':'')+diff+' kg';
+    let d=new Date(w.date+'T00:00:00');
+    return `<div class="wh-row"><span class="wh-date">${DAYS_FULL[d.getDay()].slice(0,3)}. ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,4)}.</span><span class="wh-val">${w.kg.toFixed(1)} kg</span><span class="wh-diff ${dcls}">${dstr}</span></div>`;
+  }).join('');
+}
+
+function renderProgress(){
+  let hm=document.getElementById('heatmap');hm.innerHTML='';
+  for(let i=29;i>=0;i--){
+    let d=new Date(today);d.setDate(today.getDate()-i);
+    let sc=dayScore(d);
+    let bg=sc===null?'var(--bg2)':sc>=80?'#1D9E75':sc>=50?'#9FE1CB':sc>=20?'#E1F5EE':'#f0f5ef';
+    hm.innerHTML+=`<div class="hm-cell" style="background:${bg}" title="${d.getDate()}/${d.getMonth()+1} — ${sc===null?'vide':sc+'%'}"></div>`;
+  }
+  let cb=document.getElementById('catBars');cb.innerHTML='';
+  SECS.forEach(s=>{
+    let total=0,count=0;
+    for(let i=0;i<30;i++){let d=new Date(today);d.setDate(today.getDate()-i);let sc=secScore(s.id,d);if(sc.total>0){total+=sc.done/sc.total*100;count++;}}
+    let avg=count?Math.round(total/count):0;
+    cb.innerHTML+=`<div class="bar-row"><span class="bar-label">${s.title}</span><div class="bar-track"><div class="bar-fill" style="width:${avg}%;background:${s.color}"></div></div><span class="bar-pct">${avg}%</span></div>`;
+  });
+  let hb=document.getElementById('habitBars');hb.innerHTML='';let scores=[];
+  SECS.forEach(s=>{
+    s.habits.forEach((h,idx)=>{
+      let done=0,total=0;
+      for(let i=0;i<30;i++){
+        let d=new Date(today);d.setDate(today.getDate()-i);
+        if(!applicable(h,d))continue;total++;
+        let obj=loadData(d);
+        if(h.isWater){if((obj.water||0)>=8)done++;}
+        else if(obj.checks&&obj.checks[s.id+'_'+idx])done++;
+      }
+      if(total>0)scores.push({label:h.label,pct:Math.round(done/total*100),color:s.color});
+    });
+  });
+  scores.sort((a,b)=>b.pct-a.pct).slice(0,6).forEach(h=>{
+    hb.innerHTML+=`<div class="bar-row"><span class="bar-label">${h.label}</span><div class="bar-track"><div class="bar-fill" style="width:${h.pct}%;background:${h.color}"></div></div><span class="bar-pct">${h.pct}%</span></div>`;
+  });
+}
+
+function toggleSec(id){collapsed[id]=!collapsed[id];render()}
+function jumpTo(offset){cur=new Date(today);cur.setDate(today.getDate()+offset);render()}
+render();
+</script>
+</body>
+</html>
